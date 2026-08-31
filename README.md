@@ -168,6 +168,36 @@ Start-ScheduledTask -TaskName lb-diagram-api
 
 ## Part 2 — the agent machine
 
+### The short way (Windows)
+
+One script does everything below: finds Python, checks the server answers, copies the skills,
+merges the MCP entry into your existing config without touching other servers, and renders a
+real diagram to prove the chain works.
+
+```powershell
+git clone https://github.com/lboetzle/lb-diagrams.git
+cd lb-diagrams\client
+.\install.ps1 -ServerUrl http://192.168.1.42:9230 -Workspace C:\code\my-project
+```
+
+Replace the address with your server's, and the workspace with the project you want to draw in.
+
+| Option | Default | Meaning |
+|---|---|---|
+| `-ServerUrl` | `http://localhost:9230` | The server machine's API |
+| `-Workspace` | current directory | The project to install into |
+| `-Agent` | `kiro` | `kiro` or `claude` — decides where skills and config go |
+| `-Scope` | `workspace` | `user` puts the config in your home directory instead (Kiro only) |
+| `-OutputDir` | `./docs/diagrams` | Where rendered diagrams land |
+| `-SkipVerify` | off | Skip the test render |
+
+It is safe to run twice: it backs up any existing config, replaces only the `lb-diagrams`
+entry, and leaves every other MCP server alone. If the server is unreachable it stops before
+changing anything and tells you what to check.
+
+Then restart your agent and ask it for a diagram. The manual steps below do the same thing by
+hand, and are the route to follow on macOS and Linux.
+
 ### 1. Copy the MCP server
 
 One file. Put it anywhere stable.
@@ -325,8 +355,9 @@ lb-diagrams/
     lb_diagram_api.py             the HTTP API on port 9230
     start-lb-diagram-api.ps1      starts containers + API; -Install for autostart
   client/                         runs on the agent machine
+    install.ps1                   one-shot installer: skills + config + verification
     lb_diagrams_mcp.py            the MCP server (stdio, standard library only)
-    mcp.json.example              config to merge
+    mcp.json.example              config to merge by hand
   skills/                         copy into .kiro/skills/ or .claude/skills/
     lb-diagram/                   entry point
     lb-diagram-uml/               + references/plantuml-cheatsheet.md
