@@ -1,0 +1,62 @@
+# lb-diagrams - the three rendering engines.
+#
+#   docker compose up -d          start everything
+#   docker compose down           stop everything
+#   docker compose logs -f        follow the logs
+#
+# Ports follow a shared convention: 9200-9399 is the DevOps / tooling range, one
+# shared instance serving every project on the machine.
+#
+#   8080  PlantUML     internal only - lb-diagram-api reaches it from this host
+#   9210  Structurizr  open to the LAN so a human can browse a published model
+#   9220  Excalidraw   open to the LAN so a human can open a published sketch
+
+services:
+
+  plantuml:
+    image: plantuml/plantuml-server:jetty
+    container_name: plantuml-server
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8080:8080"   # loopback only: nothing outside this host needs it
+    environment:
+      - PLANTUML_LIMIT_SIZE=8192
+      - BASE_URL=plantuml
+    healthcheck:
+      test: ["CMD", "wget", "--spider", "-q", "http://localhost:8080/plantuml"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+  structurizr:
+    # NB: the structurizr/lite image is DEPRECATED - it starts, prints a migration
+    #     notice and exits. The successor is structurizr/structurizr, command "local".
+    image: structurizr/structurizr:latest
+    command: ["local"]
+    container_name: structurizr
+    restart: unless-stopped
+    environment:
+      # Read-only: the .dsl stays the source of truth, the UI never rewrites it.
+      - STRUCTURIZR_EDITABLE=false
+    ports:
+      - "9210:8080"
+    volumes:
+      # The model shown is ./data/structurizr/workspace.dsl - one at a time.
+      # WARNING: the server caches the model in workspace.json and that copy wins
+      # over the .dsl. lb-diagram-api deletes the cache and restarts this container
+      # whenever it publishes; do the same by hand if you edit the file directly.
+      - ./data/structurizr:/usr/local/structurizr
+    # No healthcheck: the image is distroless - no shell, no curl, no wget.
+
+  excalidraw:
+    image: excalidraw/excalidraw:latest
+    container_name: excalidraw
+    restart: unless-stopped
+    ports:
+      - "9220:80"
+    healthcheck:
+      test: ["CMD-SHELL", "wget --spider -q http://localhost:80/ || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 30s

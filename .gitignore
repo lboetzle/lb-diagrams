@@ -1,0 +1,12 @@
+# Generated diagrams and the Structurizr model cache
+server/data/out/
+server/data/structurizr/workspace.json
+server/data/structurizr/.structurizr/
+
+# Local overrides
+server/env.local.ps1
+*.log
+
+# OS noise
+Thumbs.db
+.DS_Store

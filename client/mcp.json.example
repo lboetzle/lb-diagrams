@@ -1,0 +1,19 @@
+{
+  "mcpServers": {
+    "lb-diagrams": {
+      "command": "python",
+      "args": ["C:\\Users\\CHANGE-ME\\.kiro\\mcp\\lb_diagrams_mcp.py"],
+      "env": {
+        "LB_DIAGRAM_API": "http://192.168.1.42:9230",
+        "LB_DIAGRAM_OUT": "./docs/diagrams",
+        "LB_DIAGRAM_TIMEOUT": "300"
+      },
+      "disabled": false,
+      "autoApprove": [
+        "diagram_server_health",
+        "render_plantuml",
+        "render_structurizr"
+      ]
+    }
+  }
+}
